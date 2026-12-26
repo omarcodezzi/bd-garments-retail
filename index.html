@@ -334,7 +334,7 @@ function renderCart() {
   $('empty').classList.toggle('hidden', t.lines.length > 0);
   $('lines').innerHTML = t.lines.map((l) => {
     const p = t.P[l.id];
-    const sizeSel = '<select class="csize" aria-label="সাইজ" data-act="csize" data-key="' + esc(l.key) + '">' +
+    const sizeSel = '<select class="csize" aria-label="সাইজ" data-csize="1" data-key="' + esc(l.key) + '">' +
       p.sizeList.map((z) => '<option value="' + esc(z) + '"' + (z === l.size ? ' selected' : '') + '>' + esc(toBn(z)) + '</option>').join('') +
     '</select>';
     return '<div class="line"><div style="min-width:0;flex:1 1 160px"><div style="font-weight:600">' + esc(p.name) + '</div><div class="muted" style="font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px"><span>সাইজ</span>' + sizeSel + '<span>· ' + toBn(l.qty) +
@@ -376,7 +376,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('zoomMod
 document.querySelectorAll('.zone').forEach((b) => { b.onclick = () => { S.zone = b.dataset.zone; renderCart(); }; });
 
 $('lines').addEventListener('change', (e) => {
-  const sel = e.target.closest('[data-act="csize"]');
+  const sel = e.target.closest('[data-csize]');
   if (!sel) return;
   const oldKey = sel.dataset.key, newSize = sel.value;
   const item = S.cart.find((l) => l.key === oldKey);
@@ -396,7 +396,7 @@ $('lines').addEventListener('change', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-act]'); if (!b) return;
+  const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
   const act = b.dataset.act, id = b.dataset.id, qty = S.qty[id] || 1;
   if (act === 'zoom') {
     const p = byId()[id];
