@@ -88,6 +88,7 @@ input,textarea{font:inherit;font-weight:400;padding:12px 14px;border:1px solid #
 .cqty{display:flex;align-items:center;border:1px solid #CBD5E1;border-radius:8px;background:#fff}
 .cqty button{width:30px;height:32px;border:0;background:none;font-size:17px;font-weight:700;color:var(--navy);padding:0}
 .cqty span{min-width:24px;text-align:center;font-weight:700;font-size:14px}
+.csize{font:inherit;font-size:13px;font-weight:600;color:var(--navy);background:#fff;border:1px solid #CBD5E1;border-radius:6px;padding:2px 6px;min-height:28px;cursor:pointer}
 .rm{flex:none;width:36px;height:36px;border:0;border-radius:8px;background:#FEE2E2;color:#B91C1C;font-size:18px}
 .row{display:flex;justify-content:space-between;padding-top:8px}
 .combo-save{background:#DCFCE7;color:#166534;padding:6px 10px;border-radius:8px;font-weight:700;font-size:14px;margin-top:8px;display:flex;justify-content:space-between}
@@ -333,8 +334,11 @@ function renderCart() {
   $('empty').classList.toggle('hidden', t.lines.length > 0);
   $('lines').innerHTML = t.lines.map((l) => {
     const p = t.P[l.id];
-    return '<div class="line"><div style="min-width:0;flex:1 1 160px"><div style="font-weight:600">' + esc(p.name) + '</div><div class="muted" style="font-size:14px">সাইজ ' + esc(toBn(l.size)) + ' × ' + toBn(l.qty) +
-      ' পিস</div></div><div style="display:flex;align-items:center;gap:8px;flex:none">' +
+    const sizeSel = '<select class="csize" aria-label="সাইজ" data-act="csize" data-key="' + esc(l.key) + '">' +
+      p.sizeList.map((z) => '<option value="' + esc(z) + '"' + (z === l.size ? ' selected' : '') + '>' + esc(toBn(z)) + '</option>').join('') +
+    '</select>';
+    return '<div class="line"><div style="min-width:0;flex:1 1 160px"><div style="font-weight:600">' + esc(p.name) + '</div><div class="muted" style="font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px"><span>সাইজ</span>' + sizeSel + '<span>· ' + toBn(l.qty) +
+      ' পিস</span></div></div><div style="display:flex;align-items:center;gap:8px;flex:none">' +
       '<div class="cqty"><button type="button" aria-label="কমান" data-act="cdec" data-key="' + esc(l.key) + '">−</button><span>' + toBn(l.qty) + '</span><button type="button" aria-label="বাড়ান" data-act="cinc" data-key="' + esc(l.key) + '">+</button></div>' +
       '<b>৳ ' + tk(RETAIL_1 * l.qty) +
       '</b><button type="button" class="rm" aria-label="বাদ দিন" data-act="rm" data-key="' + esc(l.key) + '">×</button></div></div>';
@@ -370,6 +374,26 @@ $('zoomClose').onclick = () => $('zoomModal').classList.add('hidden');
 $('zoomModal').onclick = (e) => { if (e.target === $('zoomModal')) $('zoomModal').classList.add('hidden'); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('zoomModal').classList.add('hidden'); });
 document.querySelectorAll('.zone').forEach((b) => { b.onclick = () => { S.zone = b.dataset.zone; renderCart(); }; });
+
+$('lines').addEventListener('change', (e) => {
+  const sel = e.target.closest('[data-act="csize"]');
+  if (!sel) return;
+  const oldKey = sel.dataset.key, newSize = sel.value;
+  const item = S.cart.find((l) => l.key === oldKey);
+  if (!item || item.size === newSize) return;
+  const newKey = item.id + '_' + newSize;
+  const existing = S.cart.find((l) => l.key === newKey);
+  if (existing) {
+    S.cart = S.cart.flatMap((l) => {
+      if (l.key === oldKey) return [];
+      if (l.key === newKey) return [{ ...l, qty: Math.min(l.qty + item.qty, 999) }];
+      return [l];
+    });
+  } else {
+    S.cart = S.cart.map((l) => l.key === oldKey ? { ...l, key: newKey, size: newSize } : l);
+  }
+  render();
+});
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
